@@ -30,7 +30,7 @@ from ament_index_python.packages import get_package_share_directory
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.path.dirname(HERE)
-WORLD = os.path.join(HERE, "worlds", "arena.world")
+WORLDS = os.path.join(HERE, "worlds")
 
 sys.path.insert(0, HERE)
 from make_arena import SPAWN        # the robot spawn pose (x, y, yaw), defined once
@@ -42,7 +42,7 @@ def generate_launch_description():
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
             get_package_share_directory("gazebo_ros"), "launch", "gazebo.launch.py")),
-        launch_arguments={"world": WORLD, "gui": gui, "verbose": "false",
+        launch_arguments={"world": [WORLDS, "/", LaunchConfiguration("world_name"), ".world"], "gui": gui, "verbose": "false",
                           "params_file": os.path.join(HERE, "gazebo_params.yaml")}.items())
 
     wheel_bridge = ExecuteProcess(
@@ -66,6 +66,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument("gui", default_value="true"),
+        DeclareLaunchArgument("world_name", default_value="arena"),    # arena or empty (sim/worlds/)
         # all models are defined in the world file: don't wait for the online model database
         SetEnvironmentVariable("GAZEBO_MODEL_DATABASE_URI", ""),
         gazebo, wheel_bridge, odometry, lidar_tf, world_tf,

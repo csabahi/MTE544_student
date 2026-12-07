@@ -11,18 +11,31 @@ class mecanum_kinematics:
 
     def __init__(self, wheel_radius=0.05, lx=0.10, ly=0.10, max_wheel_speed=12.0):
 
-        # TODO Part 1: Complete the missing parts
         self.r=wheel_radius
-        self.lx=...
-        self.ly=...
+        self.lx=lx
+        self.ly=ly
         self.max_wheel_speed=max_wheel_speed
 
 
     # body twist (vx, vy, w) -> wheel angular speeds [rad/s], numpy array (fl, fr, rl, rr)
     def inverse_kinematics(self, vx, vy, w):
-        # TODO Part 1: implement the inverse kinematics
+        # Part 1: Implementation of the inverse kinematics
         # (body twist -> wheel angular velocities in order).
-        return ...
+        """
+        Equation for wheel speed i, ui = 1/r * [1 tan(gamma_i)] @ g_i @ q_dot
+        Since using mecanum wheels, the abs value of all roller angles are 45. And all wheels are aligned with
+        the robot frame, so beta = 0. Since we are given body twists, we also don't need the transformation from 
+        world frame to robot frame
+        gammas from the robot model are: [-pi/4, pi/4, pi/4, -pi/4] for fl, fr, rl, rr
+        """
+        u = 1/self.r * np.array([
+                                [1, -1, -(self.lx+self.ly)],
+                                [1,  1,  (self.lx+self.ly)],
+                                [1,  1, -(self.lx+self.ly)],
+                                [1, -1,  (self.lx+self.ly)]
+                                ])
+        body_twist = np.array([vx, vy, w])
+        return u @ body_twist
 
 
     # Scale ALL the wheels by the same factor so that the fastest one respects
