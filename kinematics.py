@@ -29,10 +29,10 @@ class mecanum_kinematics:
         gammas from the robot model are: [-pi/4, pi/4, pi/4, -pi/4] for fl, fr, rl, rr
         """
         u = 1/self.r * np.array([
-                                [1, -1, -(self.lx+self.ly)],
-                                [1,  1,  (self.lx+self.ly)],
-                                [1,  1, -(self.lx+self.ly)],
-                                [1, -1,  (self.lx+self.ly)]
+                                [1, -1, -(self.lx+self.ly)], #fl
+                                [1,  1,  (self.lx+self.ly)], #fr
+                                [1,  1, -(self.lx+self.ly)], #rl
+                                [1, -1,  (self.lx+self.ly)]  #rr
                                 ])
         body_twist = np.array([vx, vy, w])
         return u @ body_twist

@@ -14,9 +14,6 @@ Figure 2 (report): odometry-only vs default PF, (a) Goal A, (b) Goal B, full are
 
 Figure 3 (report): Goal B position error vs time, default PF and the two parameter runs
     (default_pf/B, pf_numPart_50, pf_lasersig_05), plot_eval.py error formula.
-
-Extra (oral exam only, not in the report): saturation_test/ speeds and wheel speeds against the limits.
-Output: submission_report/figures/*.png and *.pdf (the PDF is vector, used by report.tex)
 """
 
 import os
@@ -31,8 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
-from plot_eval import load, align                  # noqa: E402  (the handout's loader and odometry alignment)
-from make_arena import BOXES, SPAWN               # noqa: E402  (walls, same as the Gazebo world)
+from plot_eval import load, align                  
+from make_arena import BOXES, SPAWN               
 
 FIG = os.path.join(HERE, "figures")
 C_GT, C_OD, INK, INK2 = "#191919", "#257de0", "#191919", "#666666"
@@ -49,7 +46,7 @@ def motion_window(t, vx, vy, w, thr=0.02):
     """Start/end of the commanded motion (body speed above thr) and the steady speed."""
     moving = np.where((np.hypot(vx, vy) > thr) | (np.abs(w) > 0.05))[0]
     a, b = moving[0], moving[-1]
-    core = moving[len(moving) // 5: -(len(moving) // 5) or None]          # skip the ramps
+    core = moving[len(moving) // 5: -(len(moving) // 5) or None]          
     return a, b, np.median(vx[core]), np.median(vy[core])
 
 

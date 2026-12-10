@@ -72,13 +72,12 @@ If $\max_i|\omega_i| > 12$\,rad/s, all four wheels are scaled by $12/\max_i|\ome
   \label{fig:fwdlat}
 \end{figure}
 
-\textbf{Discussion.} To verify the inverse kinematics, the robot was teleoperated in the Gazebo world, 
-testing forward velocities, turning, and strafe. First ensuring all commanded directions act accordingly, 
-and secondly with the wheel speeds plotted to ensure in different scenearios the correct wheelspeeds were 
-commanding the same magnitudes with the correct signs. From Figure 1, it is observed the strafe motion 
-exhibits much higher error compared to the forward motion. A large reason for this, is due to wheel 
-slippage as the robot moves in the lateral, since the wheels are spinning in opposite directions to use 
-the omniwheel rollers for motion.
+\textbf{Discussion.} The inverse kinematics was verified by teleoperating forward, backward, lateral and rotational motion in Gazebo and
+checking the wheel speeds' signs and magnitudes. In both Figure 1 trials, encoder wheel speeds matched the commanded 0.25\,m/s 
+exactly: 5 rad/s on all wheels forward, and $\pm$5\,rad/s with FL, RR opposite FR, RL when strafing, with negligible cross-coupling.
+Lateral motion still had far larger odometry error (13.1\% vs 0.6\%): odometry overestimated distance by 8.3\% and missed
+a 10.5$^\circ$ heading change. Since the wheels turned correctly, this is roller slip, as strafing relies entirely on passive roller
+contact.
 
 %==========================================================================
 \section{Particle-filter parameter choices (Part 2)}
@@ -97,13 +96,13 @@ the omniwheel rollers for motion.
   \end{tabular}
 \end{table}
 
-\textbf{Discussion.} The \texttt{num\_particles} parameter affects the accuracy of the particle filter with the tradeoff 
-of computational speed. A value of 50 was chosen as the alternative value to reduce the estimate's precision. 
-The expected changes were an increase in error and noise by roughly 3x.
-The \texttt{laser\_sig} parameter affects how far a beam can land from a wall and still count as a good match. 
-0.5m was chosen to decrease trust in lidar without causing a localization failure. 
-It was expected to see more odometry drift in the estimation and an overall increase in error and noise 
-in the localization.
+\textbf{Discussion.} \texttt{num\_particles} changes the number of pose hypotheses that approximate the posterior. 
+A value of 50 (10$\times$ fewer) was chosen to under-sample the pose space while still localizing; since sampling error
+scales roughly with 1/$\sqrt{N}$, error and noise were expected to rise about 3$\times$.
+\texttt{laser\_sig}, the standard deviation of the Gaussian likelihood field, sets how far a beam can land from a wall and still
+count as a good match.
+0.5\,m (5$\times$ wider) was chosen to decrease trust in LiDAR, expecting more odometry drift in the estimate and an overall 
+increase in error and noise.
 
 %==========================================================================
 \section{Localization and navigation results (Part 2)}
@@ -123,7 +122,7 @@ All trials start from the spawn pose.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\linewidth]{figures/fig3_goalB_error.pdf}
-  \caption{Euclidean position error against elapsed simulation time for Goal B: default PF, PF with \texttt{num\_particles} $=50$, and PF with \texttt{laser\_sig} $=0.5$\,m (one parameter changed per run). The error is zero until the filter publishes its first estimate, once the robot starts moving (3--8\,s).}
+  \caption{Euclidean position error against elapsed simulation time for Goal B: default PF, PF with \texttt{num\_particles} $=50$, and PF with \texttt{laser\_sig} $=0.5$\,m (one parameter changed per run). The error is near zero until the filter publishes its first estimate, once the robot starts moving (3--8\,s).}
   \label{fig:err}
 \end{figure}
 
@@ -145,23 +144,25 @@ All trials start from the spawn pose.
   \end{tabular}\\[2pt]
   \parbox{0.95\linewidth}{\footnotesize Mean and max over the whole \texttt{eval.csv} log (\texttt{plot\_eval.py}).
   Goal reached = final ground-truth position within the 0.1\,m goal threshold.
-  $^{a}$The robot stopped believing it had arrived (estimate 0.10\,m from goal) while the ground truth was 0.25\,m away.
+  $^{a}$The robot stopped, believing it had arrived (estimate 0.10\,m from goal) while the ground truth was 0.25\,m away.
   $^{b}$Contact with a divider and then pinned against the U-shaped obstacle 3.4\,m from the goal; run stopped manually.}
 \end{table}
 
-\textbf{Discussion.} From Figure 2, the default particle filter performed much better than odometry-only. 
-Odometery-only accumulated significant drift especially after the first wall, and could not 
-complete Goal B, due to wall collision. Table 2, demonstrates the particle filter having mean 
-and max position errors of one-order of magnitude less than the odometry (mean pos error of 0.022m and 0.169m 
-respectively for Goal B). From Figure 3 and Table 2, Reducing `num\_particles` increased the mean pos. 
-error by 0.007m, less than expected, and increased the max pos. error by 0.118m, which was expected 
-due to less points to converge on the correct estimate. The increased `laser\_sig' improved the mean pos. 
-error by 0.005m and the max pos. error by 0.024m. This could indicate the initial 0.1 value 
-was overconfident and allowing more odometry smoothed out errors from the lidar, improving localization. 
+\textbf{Discussion.} From Figure 2 and Table 2, the default particle filter outperformed odometry-only for both goals, with
+mean errors of 0.023\,m vs 0.076\,m (Goal A) and 0.022\,m vs 0.169\,m (Goal B). Odometry-only drifted most after the first wall:
+in Goal A it stopped 0.25\,m from the goal believing it had arrived, and in Goal B it hit a divider. Both PF runs
+succeeded. From Figure 3, reducing \texttt{num\_particles} mainly slowed initial convergence (0.177\,m peak at 3\,s) with occasional excursions. After convergence, the error was close to the default, so the mean rose only 0.007\,m, less than expected.
+Contrary to expectations, increasing \texttt{laser\_sig} reduced the mean and max errors by 0.005\,m and 0.025\,m, possibly because
+0.1\,m was overconfident. As expected, however, LiDAR corrections per update were about half as large, so the estimate followed
+odometry more closely.
 
 %==========================================================================
 \section{Integrated-system discussion (Part 3)}
 
-\todo{max 100 words: how wheel-motion and odometry errors propagate through localization into path execution; one limitation and one improvement.}
+Wheel slip makes odometry drift: in Figure 1, final odometry error was 0.6\% (forward) and 13.1\% (lateral) of distance travelled.
+With odometry-only localization, drift is never corrected, so the PID controller steers the estimated pose onto the A$^*$ path while
+the true robot is offset. Doorways leave little clearance, so once Goal B's error reached 0.692\,m it hit a divider;
+the particle filter corrected drift using LiDAR (max 0.059\,m). Limitation: the filter's motion prediction uses only wheel odometry,
+so slip enters every prediction. Improvement: fuse an IMU gyroscope with wheel odometry in an EKF.
 
 \end{document}
